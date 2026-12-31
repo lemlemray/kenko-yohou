@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>健康予報 - 言葉で記録して、来週を読む</title>
+<meta name="theme-color" content="#2e7d5b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="健康予報">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%232e7d5b'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white'%3E%E5%81%A5%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}
+:root{--fs:17px;--green:#2e7d5b;--green2:#e6f3ec;--ink:#1c2b24;--muted:#5b6b62;--line:#cfddd4;--warn:#b7791f;--bad:#b23a3a;--bg:#f7faf8;--card:#fff}
+html{font-size:var(--fs)}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;background:var(--bg);color:var(--ink);line-height:1.65;padding:0 0 48px}
+header{background:var(--green);color:#fff;padding:20px 16px 16px}
+header h1{margin:0;font-size:1.65rem;letter-spacing:.02em}
+header p{margin:6px 0 0;font-size:.92rem;opacity:.95}
+.wrap{max-width:760px;margin:0 auto;padding:0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-top:14px}
+.card h2{margin:0 0 8px;font-size:1.18rem}
+.small{font-size:.86rem;color:var(--muted)}
+label{display:block;font-weight:700;margin:10px 0 6px}
+input[type=date]{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:1rem;background:#fff}
+textarea{width:100%;min-height:150px;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:1rem;line-height:1.7;resize:vertical;background:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1px solid var(--green);color:var(--green);background:#fff;border-radius:999px;padding:7px 12px;font-size:.88rem;cursor:pointer}
+.chip:active{background:var(--green2)}
+.btn{width:100%;border:0;border-radius:14px;padding:15px 14px;font-size:1.05rem;font-weight:800;cursor:pointer;margin-top:12px}
+.btn-main{background:var(--green);color:#fff}
+.btn-sub{background:var(--green2);color:var(--green)}
+.btn-ghost{background:#fff;color:var(--muted);border:1px solid var(--line);font-weight:700}
+.btn-danger{background:#fff;color:var(--bad);border:1px solid #e3b7b7;font-weight:700}
+.row{display:flex;gap:8px}
+.row .btn{flex:1}
+.scoregrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.scorebox{background:#f2f7f4;border-radius:12px;padding:10px}
+.scorebox b{display:block;font-size:.9rem}
+.bar{height:10px;background:#dde8e1;border-radius:999px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--green)}
+.bar i.mid{background:var(--warn)}
+.bar i.low{background:var(--bad)}
+.forecast{display:grid;gap:10px;margin-top:10px}
+.day{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:flex-start;background:#fff}
+.day .icon{font-size:2rem;line-height:1.1;min-width:52px;text-align:center}
+.day .icon span{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}
+.day h3{margin:0;font-size:1rem}
+.day p{margin:4px 0 0;font-size:.9rem}
+.day .advice{color:var(--green);font-weight:700}
+.summary{background:var(--green2);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap}
+.entry{border-top:1px solid var(--line);padding:12px 0}
+.entry:first-of-type{border-top:0}
+.entry .date{font-weight:800}
+.entry .text{white-space:pre-wrap;margin-top:4px}
+.entry .meta{font-size:.84rem;color:var(--muted);margin-top:4px}
+.entry button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:.82rem;cursor:pointer}
+.chart{display:flex;align-items:flex-end;gap:5px;height:110px;margin-top:12px;padding-top:8px;border-top:1px dashed var(--line)}
+.chart .col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0}
+.chart .pole{width:100%;max-width:26px;border-radius:6px 6px 0 0;background:var(--green)}
+.chart .pole.mid{background:var(--warn)}
+.chart .pole.low{background:var(--bad)}
+.chart .d{font-size:.62rem;color:var(--muted);white-space:nowrap}
+.notice{background:#fff8e6;border:1px solid #ecd9a0;border-radius:12px;padding:11px 12px;font-size:.9rem;margin-top:10px}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700}
+.fontctl{display:flex;gap:8px;align-items:center}
+.fontctl button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:800;cursor:pointer}
+.empty{color:var(--muted);padding:10px 0}
+.kv{font-weight:800;color:var(--green)}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap">
+<h1>健康予報</h1>
+<p>その日の健康を、数字ではなく言葉で書く。アプリ内のAIが過去の言葉を読み直して、明日からの1週間を予報します。</p>
+</div>
+</header>
+
+<div class="wrap">
+
+<div class="card">
+<h2>まず、正直な仕組み</h2>
+<p class="small">このアプリのAIは、外部のサーバーへ文章を送りません。あなたのスマホの中で、睡眠・疲れ・痛み・気分・食欲・運動を表す言葉と、睡眠時間や歩いた時間などの数字を文章から読み取り、直近の流れ・曜日ごとの癖・下がり続けている日数から予報を作ります。医療の診断ではありません。予報が悪くても病気の予測ではなく、「このままの流れだとしんどくなりやすい」という目安です。強い症状があるときは、このアプリではなく受診を優先してください。</p>
+<div class="fontctl" style="margin-top:10px">
+<button id="fontMinus" type="button">A− 文字を小さく</button>
+<button id="fontPlus" type="button">A＋ 文字を大きく</button>
+</div>
+</div>
+
+<div class="card">
+<h2>1. 今日の健康を言葉で書く</h2>
+<label for="dateInput">日付</label>
+<input type="date" id="dateInput">
+<label for="textInput">今日はどうでしたか</label>
+<textarea id="textInput" placeholder="例：昨夜は5時間しか眠れなかった。朝から頭が重くて、肩もこっている。昼は食欲がなくて少しだけ食べた。夕方に20分ほど散歩したら、少し気分が軽くなった。"></textarea>
+<p class="small">書き出しに困ったら、下の言葉を押すと文章に足せます。あとから自分の言葉で直して大丈夫です。</p>
+<div class="chips" id="chips"></div>
+<button class="btn btn-main" id="saveBtn" type="button">保存して、週間予報を更新する</button>
+<div id="todayResult"></div>
+</div>
+
+<div class="card">
+<h2>2. 週間予報（明日からの7日間）</h2>
+<div id="forecastArea"><p class="empty">まだ記録がありません。上の欄に1日分書いて保存すると、ここに予報が出ます。記録が増えるほど、曜日の癖や流れが読めるようになって予報が育ちます。</p></div>
+<div id="weeklySummary"></div>
+</div>
+
+<div class="card">
+<h2>これまでの流れ</h2>
+<div id="chartArea"><p class="empty">記録が2日分たまると、ここにグラフが出ます。</p></div>
+</div>
+
+<div class="card">
+<h2>3. 過去の記録</h2>
+<div id="listArea"><p class="empty">まだ記録がありません。</p></div>
+<details>
+<summary>見本で試す・記録を移す・全部消す</summary>
+<p class="small">見本は、予報の出方を確かめるための10日分の仮の記録です。自分の記録を書き始めたら、全部消してから始めてください。</p>
+<button class="btn btn-sub" id="sampleBtn" type="button">見本の10日分を入れて予報を試す</button>
+<button class="btn btn-ghost" id="copyBtn" type="button">全記録を文字でコピーする</button>
+<button class="btn btn-danger" id="clearBtn" type="button">記録を全部消す</button>
+</details>
+</div>
+
+<div class="card">
+<h2>予報の読み方</h2>
+<p class="small">晴れ＝好調が見込める日、晴れ時々曇り＝まずまず、曇り＝注意、曇り時々雨＝しんどくなりやすい日、雨＝休養を優先したい日です。予報は「当てる」ためではなく、しんどくなりやすい日を先に知って、その日の予定や寝る時刻を少しだけ軽くするためのものです。これが、123歳まで続けるための使い方です。</p>
+</div>
+
+</div>
+
+<script>
+"use strict";
+var KEY = "kenko_yohou_v1";
+var FONTKEY = "kenko_yohou_font";
+var entries = [];
+try { entries = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch(e){ entries = []; }
+if (!Array.isArray(entries)) entries = [];
+
+var CHIP_WORDS = ["よく眠れた。","眠れなかった。","寝不足だ。","体がだるい。","疲れた。","元気だ。","頭が痛い。","肩がこっている。","気分は穏やかだ。","少し不安だ。","食欲がある。","食欲がない。","散歩した。","運動はしなかった。"];
+var chipsEl = document.getElementById("chips");
+CHIP_WORDS.forEach(function(w){
+  var b=document.createElement("button"); b.type="button"; b.className="chip"; b.textContent=w.replace(/。$/,"");
+  b.addEventListener("click",function(){
+    var t=document.getElementById("textInput");
+    t.value = (t.value.trim() ? t.value.trim()+" " : "") + w;
+    t.focus();
+  });
+  chipsEl.appendChild(b);
+});
+
+function todayStr(){
+  var d=new Date(); var m=("0"+(d.getMonth()+1)).slice(-2); var day=("0"+d.getDate()).slice(-2);
+  return d.getFullYear()+"-"+m+"-"+day;
+}
+document.getElementById("dateInput").value = todayStr();
+
+function has(text, words){
+  var found=[];
+  for(var i=0;i<words.length;i++){ if(text.indexOf(words[i])>=0) found.push(words[i]); }
+  return found;
+}
+function clamp(v,min,max){ return Math.max(min,Math.min(max,v)); }
+
+function analyze(text){
+  var t = text || "";
+  var r = {sleep:0, fatigue:0, mood:0, pain:0, appetite:0, activity:0, reasons:[]};
+  // 睡眠時間
+  var hours = null;
+  var m1 = t.match(/(\d+(?:\.\d+)?)\s*時間\s*半?\s*(?:しか)?\s*(?:眠|寝|睡眠)/);
+  var m2 = t.match(/睡眠\s*(?:は|が)?\s*(\d+(?:\.\d+)?)\s*時間/);
+  var m3 = t.match(/(\d+(?:\.\d+)?)\s*時間\s*半?\s*寝た/);
+  var mm = m1||m2||m3;
+  if(mm){ hours = parseFloat(mm[1]); if(t.indexOf(mm[0]+"半")>=0 || /時間半/.test(t)) hours += 0.5; }
+  if(hours !== null){
+    if(hours>=7.5){ r.sleep+=3; r.reasons.push("睡眠は"+hours+"時間と長めです"); }
+    else if(hours>=6.5){ r.sleep+=2; r.reasons.push("睡眠は"+hours+"時間です"); }
+    else if(hours>=5.5){ r.sleep+=0; r.reasons.push("睡眠は"+hours+"時間で、やや短めです"); }
+    else if(hours>=4.5){ r.sleep-=2; r.reasons.push("睡眠は"+hours+"時間と短いです"); }
+    else { r.sleep-=3; r.reasons.push("睡眠は"+hours+"時間と、かなり短いです"); }
+  }
+  var f;
+  f=has(t,["ぐっすり","熟睡","よく眠れた","よく寝た","眠れた","すっきり起き","目覚めがいい","目覚めが良い","目覚めがよい"]);
+  if(f.length){ r.sleep+=(hours!==null?1:2); r.reasons.push("よく眠れたという言葉があります"); }
+  f=has(t,["眠れない","眠れなかった","寝つけない","寝付けない","寝つけなかった","眠りが浅い","浅い眠り","何度も目が覚め","夜中に目","不眠","寝不足","寝足りない"]);
+  if(f.length){ r.sleep-=(hours!==null?1:3); r.reasons.push("眠れていないという言葉があります"); }
+  f=has(t,["元気","体が軽い","体は軽い","調子がいい","調子が良い","絶好調","すっきりした"]);
+  if(f.length){ r.fatigue+=3; r.reasons.push("体が軽い・元気という言葉があります"); }
+  f=has(t,["だるい","だるく","だるさ","疲れた","疲れ","しんどい","しんどく","へとへと","ぐったり","体が重い","体が重く","身体が重い","頭が重い","頭が重く","疲労"]);
+  if(f.length){ r.fatigue-=3; r.reasons.push("疲れやだるさの言葉があります"); }
+  f=has(t,["少し疲れ","ちょっと疲れ","やや疲れ"]);
+  if(f.length){ r.fatigue+=1; }
+  f=has(t,["楽しい","嬉しい","うれしい","穏やか","落ち着い","安心","気分がいい","気分が良い","気分はいい","軽くなった","晴れやか"]);
+  if(f.length){ r.mood+=3; r.reasons.push("気分が上向きの言葉があります"); }
+  f=has(t,["不安","落ち込","憂うつ","ゆううつ","イライラ","いらいら","悲しい","つらい","辛い","やる気が出ない","やる気がでない","気分が重い","気分が悪い"]);
+  if(f.length){ r.mood-=3; r.reasons.push("気分が沈む言葉があります"); }
+  var parts=["頭","肩","腰","膝","首","背中","腹","お腹","胃","歯","のど","喉","目","足","腕"];
+  var painHit=false;
+  for(var i=0;i<parts.length;i++){
+    if(t.indexOf(parts[i])>=0 && (t.indexOf("痛")>=0 || t.indexOf("こっ")>=0 || t.indexOf("張")>=0 || t.indexOf("重い")>=0)){ painHit=true; r.reasons.push(parts[i]+"まわりの不調の言葉があります"); break; }
+  }
+  if(!painHit && (t.indexOf("痛い")>=0 || t.indexOf("痛み")>=0 || t.indexOf("こっている")>=0 || t.indexOf("凝っている")>=0)){ painHit=true; r.reasons.push("痛みやこりの言葉があります"); }
+  if(painHit){ r.pain-=3; if(t.indexOf("ひどく")>=0||t.indexOf("かなり")>=0||t.indexOf("とても痛")>=0) r.pain-=1; if(t.indexOf("少し痛")>=0||t.indexOf("ちょっと痛")>=0) r.pain+=1; }
+  f=has(t,["痛くない","痛みはない","痛みは無い","こりはない"]);
+  if(f.length){ r.pain+=2; }
+  f=has(t,["食欲がある","食欲はある","美味しく食べ","おいしく食べ","しっかり食べ","よく食べ"]);
+  if(f.length){ r.appetite+=2; r.reasons.push("食事がとれている言葉があります"); }
+  f=has(t,["食欲がない","食欲はなく","食欲なし","食べられない","食べられなかった","少しだけ食べ","食べ過ぎ","胃がもたれ","胃もたれ","お腹が痛","下痢","便秘"]);
+  if(f.length){ r.appetite-=2; r.reasons.push("食事やお腹の不調の言葉があります"); }
+  var walkMin=null;
+  var wm=t.match(/(\d+)\s*分[^\n]{0,6}(?:歩|散歩|ウォーク|歩い)/);
+  if(wm) walkMin=parseInt(wm[1],10);
+  var steps=null;
+  var sm=t.match(/(\d{3,6})\s*歩/);
+  if(sm && !wm) steps=parseInt(sm[1],10);
+  f=has(t,["散歩した","歩いた","ウォーキング","運動した","スケボー","自転車に乗","ストレッチ","体操した","筋トレ"]);
+  if(f.length || walkMin!==null || steps!==null){
+    r.activity+=2;
+    if(walkMin!==null){ r.reasons.push(walkMin+"分ほど歩いた記録があります"); if(walkMin>=30) r.activity+=1; }
+    else if(steps!==null){ r.reasons.push(steps+"歩の記録があります"); if(steps>=7000) r.activity+=1; }
+    else { r.reasons.push("体を動かした言葉があります"); }
+  }
+  f=has(t,["運動はしなかった","運動しなかった","一日中家","ずっと家","ほとんど歩かなかった","歩かなかった","寝て過ごし","横になって過ご"]);
+  if(f.length){ r.activity-=2; r.reasons.push("体を動かせなかった言葉があります"); }
+  f=has(t,["熱がある","熱が出","風邪","咳が","咳が出","鼻水","寒気","吐き気"]);
+  if(f.length){ r.pain-=2; r.fatigue-=2; r.reasons.push("風邪のような症状の言葉があります"); }
+  r.sleep=clamp(r.sleep,-5,5); r.fatigue=clamp(r.fatigue,-5,5); r.mood=clamp(r.mood,-5,5);
+  r.pain=clamp(r.pain,-5,5); r.appetite=clamp(r.appetite,-5,5); r.activity=clamp(r.activity,-5,5);
+  var sum = r.sleep*1.3 + r.fatigue*1.3 + r.mood*1.1 + r.pain*1.0 + r.appetite*0.8 + r.activity*0.9;
+  r.overall = Math.round(clamp(60 + sum*4.2, 5, 98));
+  r.hours = hours;
+  if(r.reasons.length===0) r.reasons.push("目立った不調や好調の言葉は見つかりませんでした");
+  return r;
+}
+
+function saveAll(){ localStorage.setItem(KEY, JSON.stringify(entries)); }
+function fmtDate(ds){
+  var d=new Date(ds+"T00:00:00"); var w=["日","月","火","水","木","金","土"][d.getDay()];
+  return (d.getMonth()+1)+"/"+d.getDate()+"（"+w+"）";
+}
+function weatherOf(score){
+  if(score>=75) return {icon:"☀️", label:"晴れ・好調"};
+  if(score>=60) return {icon:"🌤️", label:"晴れ時々曇り・まずまず"};
+  if(score>=45) return {icon:"☁️", label:"曇り・注意"};
+  if(score>=30) return {icon:"🌦️", label:"曇り時々雨・しんどくなりやすい"};
+  return {icon:"🌧️", label:"雨・要休養"};
+}
+function dimName(k){ return {sleep:"睡眠",fatigue:"疲れの取れ具合",mood:"気分",pain:"痛み・不調の少なさ",appetite:"食欲",activity:"運動"}[k] || k; }
+
+function forecast(){
+  var area=document.getElementById("forecastArea");
+  var sumEl=document.getElementById("weeklySummary");
+  if(entries.length===0){ area.innerHTML='<p class="empty">まだ記録がありません。上の欄に1日分書いて保存すると、ここに予報が出ます。記録が増えるほど、曜日の癖や流れが読めるようになって予報が育ちます。</p>'; sumEl.innerHTML=""; return; }
+  var sorted=entries.slice().sort(function(a,b){ return a.date<b.date?-1:1; });
+  var scored=sorted.map(function(e){ return {date:e.date, score:e.a.overall, a:e.a}; });
+  var last7=scored.slice(-7); var last3=scored.slice(-3);
+  var avg=function(arr){ return arr.reduce(function(s,x){return s+x.score;},0)/arr.length; };
+  var avg7=avg(last7), avg3=avg(last3), lastScore=scored[scored.length-1].score;
+  // 傾き（1日あたりの変化、直近14日）
+  var recent=scored.slice(-14); var slope=0;
+  if(recent.length>=3){
+    var n=recent.length, sx=0, sy=0, sxy=0, sxx=0;
+    recent.forEach(function(x,i){ sx+=i; sy+=x.score; sxy+=i*x.score; sxx+=i*i; });
+    slope=(n*sxy-sx*sy)/Math.max(1,(n*sxx-sx*sx));
+  }
+  // 曜日ごとの平均
+  var byDow={};
+  scored.forEach(function(x){ var dow=new Date(x.date+"T00:00:00").getDay(); if(!byDow[dow]) byDow[dow]=[]; byDow[dow].push(x.score); });
+  // 一番弱い分野（直近3件の平均）
+  var dims=["sleep","fatigue","mood","pain","appetite","activity"];
+  var dimAvg={};
+  dims.forEach(function(k){ var arr=sorted.slice(-3); dimAvg[k]=arr.reduce(function(s,e){return s+e.a[k];},0)/arr.length; });
+  var weakest=dims[0]; dims.forEach(function(k){ if(dimAvg[k]<dimAvg[weakest]) weakest=k; });
+  var sleepDebt=0; sorted.slice(-3).forEach(function(e){ if(e.a.sleep<0) sleepDebt+=(-e.a.sleep); });
+  var adviceMap={
+    sleep:"今夜は、予定を増やさず早めに布団へ入るのが一番効きそうです。",
+    fatigue:"昼に15分ほど横になる、短い休みを先に入れてください。",
+    mood:"短い散歩や外の光が、気分には効いてきた流れがあります。",
+    pain:"温める・軽く伸ばすを短く。強い痛みが続くなら受診を考えてください。",
+    appetite:"量より回数で、温かいものを少しずつが合いそうです。",
+    activity:"5分から10分の散歩で十分です。長さより、動く日を作る方が効きます。"
+  };
+  var html='<div class="forecast">';
+  var preds=[];
+  for(var d=1; d<=7; d++){
+    var target=new Date(); target.setDate(target.getDate()+d);
+    var dow=target.getDay();
+    var dowAvg = byDow[dow] && byDow[dow].length ? byDow[dow].reduce(function(s,x){return s+x;},0)/byDow[dow].length : avg7;
+    var base = avg7*0.5 + dowAvg*0.3 + lastScore*0.2;
+    var trendEffect = clamp(slope*d*0.55, -14, 14);
+    var debtEffect = -Math.min(10, sleepDebt*1.1) * Math.max(0, (4-d))/3;
+    var recovery = (d>=4 && sleepDebt>0) ? (d-3)*1.2 : 0;
+    var pred = Math.round(clamp(base + trendEffect + debtEffect + recovery, 5, 98));
+    preds.push({date:target, score:pred});
+    var w=weatherOf(pred);
+    var reason;
+    if(dowAvg <= avg7-7) reason="あなたの記録では、この曜日は下がりやすい傾向があります。";
+    else if(dowAvg >= avg7+7) reason="あなたの記録では、この曜日は上がりやすい傾向があります。";
+    else if(slope<=-2) reason="ここ数日、下がる流れが続いているため、その続きとして読みました。";
+    else if(slope>=2) reason="ここ数日、上がる流れが続いているため、その続きとして読みました。";
+    else if(sleepDebt>=5 && d<=3) reason="直近の睡眠不足の言葉が重なっていて、その影響が残りやすい時期です。";
+    else if(avg3>=70) reason="直近3日の調子がよい流れを引き継いでいます。";
+    else if(avg3<=40) reason="直近3日の調子が重い流れを引き継いでいます。";
+    else reason="直近1週間の平均を中心に、大きな崩れはないと読みました。";
+    var advice = (pred<60) ? adviceMap[weakest] : (pred>=75 ? "調子がよい見込みの日です。大事な用事や創作を入れるなら、この日が向いています。" : "無理のない範囲で、いつもの流れを保つのが合いそうです。");
+    var ds=target.getFullYear()+"-"+("0"+(target.getMonth()+1)).slice(-2)+"-"+("0"+target.getDate()).slice(-2);
+    html+='<div class="day"><div class="icon">'+w.icon+'<span>'+pred+'点</span></div><div><h3>'+fmtDate(ds)+'　'+w.label+'</h3><p>'+reason+'</p><p class="advice">'+advice+'</p></div></div>';
+  }
+  html+='</div>';
+  if(entries.length<3){
+    html='<div class="notice">これは仮の予報です。記録が'+entries.length+'日分しかないため、流れも曜日の癖もまだ読めていません。3日分、できれば7日分たまると予報らしくなります。</div>'+html;
+  }
+  area.innerHTML=html;
+  var best=preds[0], worst=preds[0];
+  preds.forEach(function(p){ if(p.score>best.score) best=p; if(p.score<worst.score) worst=p; });
+  var trendWord = slope>=2 ? "全体には上向きの流れです。" : slope<=-2 ? "全体には下向きの流れなので、予定を詰めない方がよい週です。" : "全体には大きな波はなく、横ばいの週になりそうです。";
+  var weakWord = dimAvg[weakest] < 0 ? "直近で一番重いのは「"+dimName(weakest)+"」です。来週はまず、そこを軽くすることが予報を上げる一番の近道です。" : "直近で目立って重い分野はありません。今の流れを保てば十分です。";
+  sumEl.innerHTML='<div class="summary"><b>週のまとめ（AIの読み）</b>\n直近1週間の平均は '+Math.round(avg7)+'点、直近3日は '+Math.round(avg3)+'点でした。'+trendWord+'\n一番調子がよい見込みは '+fmtDate(best.date.getFullYear()+"-"+("0"+(best.getMonth()+1)).slice(-2)+"-"+("0"+best.getDate()).slice(-2))+'（'+best.score+'点）、一番気をつけたいのは '+fmtDate(worst.date.getFullYear()+"-"+("0"+(worst.getMonth()+1)).slice(-2)+"-"+("0"+worst.getDate()).slice(-2))+'（'+worst.score+'点）です。\n'+weakWord+'</div>';
+  renderChart(scored);
+}
+
+function renderChart(scored){
+  var area=document.getElementById("chartArea");
+  var arr=scored.slice(-14);
+  if(arr.length<2){ area.innerHTML='<p class="empty">記録が2日分たまると、ここにグラフが出ます。</p>'; return; }
+  var html='<div class="chart">';
+  arr.forEach(function(x){
+    var cls = x.score>=60 ? "" : x.score>=45 ? "mid" : "low";
+    var d=new Date(x.date+"T00:00:00");
+    html+='<div class="col"><div class="pole '+cls+'" style="height:'+Math.max(8,x.score)+'px"></div><div class="d">'+(d.getMonth()+1)+'/'+d.getDate()+'</div><div class="d">'+x.score+'</div></div>';
+  });
+  html+='</div><p class="small">直近'+arr.length+'日分の総合点です。点は、その日の文章から読み取った睡眠・疲れ・気分・痛み・食欲・運動の合計です。</p>';
+  area.innerHTML=html;
+}
+
+function renderList(){
+  var area=document.getElementById("listArea");
+  if(entries.length===0){ area.innerHTML='<p class="empty">まだ記録がありません。</p>'; return; }
+  var sorted=entries.slice().sort(function(a,b){ return a.date>b.date?-1:1; });
+  var html="";
+  sorted.forEach(function(e){
+    var w=weatherOf(e.a.overall);
+    html+='<div class="entry"><div class="date">'+fmtDate(e.date)+'　'+w.icon+' '+e.a.overall+'点</div><div class="text"></div><div class="meta">読み取り： '+e.a.reasons.join("／")+'</div><div style="margin-top:6px"><button data-del="'+e.date+'">この日を消す</button></div></div>';
+  });
+  area.innerHTML=html;
+  var texts=area.querySelectorAll(".entry .text");
+  sorted.forEach(function(e,i){ texts[i].textContent=e.text; });
+  area.querySelectorAll("button[data-del]").forEach(function(b){
+    b.addEventListener("click",function(){
+      if(!confirm("この日の記録を消しますか")) return;
+      entries=entries.filter(function(e){ return e.date!==b.getAttribute("data-del"); });
+      saveAll(); renderList(); forecast();
+    });
+  });
+}
+
+function renderToday(a){
+  var el=document.getElementById("todayResult");
+  var w=weatherOf(a.overall);
+  var names=[["sleep","睡眠"],["fatigue","疲れの取れ具合"],["mood","気分"],["pain","痛み・不調の少なさ"],["appetite","食欲"],["activity","運動"]];
+  var html='<div class="notice">保存しました。今日の読み取りは '+w.icon+' <span class="kv">'+a.overall+'点</span> です。下の週間予報も更新しました。</div><div class="scoregrid">';
+  names.forEach(function(pair){
+    var v=a[pair[0]]; var pct=Math.round((v+5)/10*100);
+    var cls = v>=2 ? "" : v>=0 ? "mid" : "low";
+    html+='<div class="scorebox"><b>'+pair[1]+'（'+(v>0?"+":"")+v+'）</b><div class="bar"><i class="'+cls+'" style="width:'+pct+'%"></i></div></div>';
+  });
+  html+='</div><p class="small">読み取りの根拠：'+a.reasons.join("／")+'</p>';
+  el.innerHTML=html;
+}
+
+document.getElementById("saveBtn").addEventListener("click",function(){
+  var date=document.getElementById("dateInput").value || todayStr();
+  var text=document.getElementById("textInput").value.trim();
+  if(!text){ alert("今日の健康を、言葉で少しだけ書いてください。短くて大丈夫です。"); return; }
+  var a=analyze(text);
+  var existing=-1;
+  entries.forEach(function(e,i){ if(e.date===date) existing=i; });
+  var rec={date:date, text:text, a:a};
+  if(existing>=0) entries[existing]=rec; else entries.push(rec);
+  saveAll(); renderToday(a); renderList(); forecast();
+});
+
+document.getElementById("sampleBtn").addEventListener("click",function(){
+  if(entries.length && !confirm("今の記録に、見本の10日分を足します。よろしいですか")) return;
+  var samples=[
+    "よく眠れた。7時間半寝て、目覚めもすっきり。朝から体が軽くて、20分ほど散歩した。気分は穏やかだ。",
+    "6時間ほど眠れた。少し肩がこっているが、食欲はある。昼にしっかり食べた。夕方まで創作が進んで楽しい。",
+    "眠れなかった。夜中に何度も目が覚めて寝不足だ。朝から頭が重くてだるい。食欲がなく、少しだけ食べた。",
+    "5時間しか眠れなかった。疲れた。頭が痛いし、気分も重い。運動はしなかった。一日中家にいた。",
+    "6時間半眠れた。昨日の疲れは少し残るが、昼に15分横になったら軽くなった。夕方に10分歩いた。",
+    "よく眠れた。体が軽い。食欲がある。30分ほど散歩して、気分は穏やかだ。調子がいい。",
+    "7時間眠れた。肩のこりは少しあるが、痛みは弱い。よく食べられたし、散歩もできた。",
+    "眠りが浅い。5時間半ほど。だるいし、少し不安だ。食欲がない。運動はしなかった。",
+    "6時間眠れた。疲れはあるが、昨日よりはまし。短く散歩したら気分が軽くなった。",
+    "よく眠れた。7時間寝た。元気だ。食欲もあるし、頭もすっきりしている。"
+  ];
+  var base=new Date(); base.setDate(base.getDate()-samples.length);
+  samples.forEach(function(s,i){
+    var d=new Date(base); d.setDate(base.getDate()+i+1);
+    var ds=d.getFullYear()+"-"+("0"+(d.getMonth()+1)).slice(-2)+"-"+("0"+d.getDate()).slice(-2);
+    entries=entries.filter(function(e){ return e.date!==ds; });
+    entries.push({date:ds, text:s, a:analyze(s)});
+  });
+  saveAll(); renderList(); forecast();
+  alert("見本の10日分を入れました。週間予報とグラフを見てみてください。");
+});
+
+document.getElementById("copyBtn").addEventListener("click",function(){
+  if(entries.length===0){ alert("まだ記録がありません。"); return; }
+  var sorted=entries.slice().sort(function(a,b){ return a.date<b.date?-1:1; });
+  var out=sorted.map(function(e){ return e.date+"（"+e.a.overall+"点）\n"+e.text; }).join("\n\n");
+  var ta=document.createElement("textarea"); ta.value=out; document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); alert("全記録をコピーしました。"); }catch(e){ alert("コピーできませんでした。"); }
+  document.body.removeChild(ta);
+});
+
+document.getElementById("clearBtn").addEventListener("click",function(){
+  if(!confirm("記録を全部消します。本当によろしいですか")) return;
+  entries=[]; saveAll(); renderList(); forecast();
+  document.getElementById("todayResult").innerHTML="";
+});
+
+// 文字の大きさ
+var fs=parseInt(localStorage.getItem(FONTKEY)||"17",10);
+function applyFs(){ document.documentElement.style.setProperty("--fs", fs+"px"); localStorage.setItem(FONTKEY, String(fs)); }
+document.getElementById("fontPlus").addEventListener("click",function(){ fs=Math.min(22,fs+1); applyFs(); });
+document.getElementById("fontMinus").addEventListener("click",function(){ fs=Math.max(14,fs-1); applyFs(); });
+applyFs();
+renderList(); forecast();
+if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch(e){} }
+</script>
+</body>
+</html>
