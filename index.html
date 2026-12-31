@@ -63,6 +63,8 @@ textarea{width:100%;min-height:150px;padding:12px;border:1px solid var(--line);b
 .chart .pole{width:100%;max-width:26px;border-radius:6px 6px 0 0;background:var(--green)}
 .chart .pole.mid{background:var(--warn)}
 .chart .pole.low{background:var(--bad)}
+.chart .pole.sleep{background:#5b7fa6}
+.badge{display:inline-block;background:#e8eef7;color:#35506e;border-radius:999px;padding:2px 9px;font-size:.72rem;vertical-align:middle}
 .chart .d{font-size:.62rem;color:var(--muted);white-space:nowrap}
 .notice{background:#fff8e6;border:1px solid #ecd9a0;border-radius:12px;padding:11px 12px;font-size:.9rem;margin-top:10px}
 details{margin-top:10px}
@@ -85,7 +87,7 @@ summary{cursor:pointer;font-weight:700}
 
 <div class="card">
 <h2>まず、正直な仕組み</h2>
-<p class="small">このアプリのAIは、外部のサーバーへ文章を送りません。あなたのスマホの中で、睡眠・疲れ・痛み・気分・食欲・運動を表す言葉と、睡眠時間や歩いた時間などの数字を文章から読み取り、直近の流れ・曜日ごとの癖・下がり続けている日数から予報を作ります。医療の診断ではありません。予報が悪くても病気の予測ではなく、「このままの流れだとしんどくなりやすい」という目安です。強い症状があるときは、このアプリではなく受診を優先してください。</p>
+<p class="small">このアプリのAIは、外部のサーバーへ文章を送りません。あなたのスマホの中で、睡眠・疲れ・痛み・気分・食欲・運動を表す言葉と、睡眠時間や歩いた時間などの数字を文章から読み取り、直近の流れ・曜日ごとの癖・下がり続けている日数から予報を作ります。医療の診断ではありません。予報が悪くても病気の予測ではなく、「このままの流れだとしんどくなりやすい」という目安です。強い症状があるときは、このアプリではなく受診を優先してください。記録のない日は、丸一日寝ていた日として扱い、予報とグラフに含めます（今日はまだ終わっていないので含めません）。丸一日寝ていた日は、活動なし・寝すぎでリズムが崩れるとして26点の低い日に読みます。あとからその日の記録を書けば、そちらが本物に置き換わります。</p>
 <div class="fontctl" style="margin-top:10px">
 <button id="fontMinus" type="button">A− 文字を小さく</button>
 <button id="fontPlus" type="button">A＋ 文字を大きく</button>
@@ -129,7 +131,7 @@ summary{cursor:pointer;font-weight:700}
 
 <div class="card">
 <h2>予報の読み方</h2>
-<p class="small">晴れ＝好調が見込める日、晴れ時々曇り＝まずまず、曇り＝注意、曇り時々雨＝しんどくなりやすい日、雨＝休養を優先したい日です。予報は「当てる」ためではなく、しんどくなりやすい日を先に知って、その日の予定や寝る時刻を少しだけ軽くするためのものです。これが、123歳まで続けるための使い方です。</p>
+<p class="small">晴れ＝好調が見込める日、晴れ時々曇り＝まずまず、曇り＝注意、曇り時々雨＝しんどくなりやすい日、雨＝休養を優先したい日です。予報は「当てる」ためではなく、しんどくなりやすい日を先に知って、その日の予定や寝る時刻を少しだけ軽くするためのものです。これが、123歳まで続けるための使い方です。グラフで青い棒の日は、記録がなく丸一日寝ていたとして扱った日です。</p>
 </div>
 
 </div>
@@ -159,6 +161,34 @@ function todayStr(){
   return d.getFullYear()+"-"+m+"-"+day;
 }
 document.getElementById("dateInput").value = todayStr();
+
+function dateToStr(d){
+  var m=("0"+(d.getMonth()+1)).slice(-2); var day=("0"+d.getDate()).slice(-2);
+  return d.getFullYear()+"-"+m+"-"+day;
+}
+function addDaysStr(ds, n){
+  var d=new Date(ds+"T00:00:00"); d.setDate(d.getDate()+n); return dateToStr(d);
+}
+function makeVirtual(ds){
+  var a={sleep:-1, fatigue:-1, mood:-1, pain:0, appetite:-1, activity:-4, overall:26, hours:null,
+    reasons:["記録がないため、丸一日寝ていたとして扱いました","活動なし・寝すぎでリズムが崩れるとして低めに読みました"]};
+  return {date:ds, text:"（記録なし）丸一日寝ていたとして扱いました。", a:a, virtual:true};
+}
+function filledEntries(){
+  if(entries.length===0) return [];
+  var sorted=entries.slice().sort(function(a,b){ return a.date<b.date?-1:1; });
+  var map={}; sorted.forEach(function(e){ map[e.date]=e; });
+  var first=sorted[0].date;
+  var yesterday=addDaysStr(todayStr(),-1);
+  var lastReal=sorted[sorted.length-1].date;
+  var end = lastReal>yesterday ? lastReal : yesterday;
+  if(end<first) return sorted;
+  var out=[]; var cur=first; var guard=0;
+  while(cur<=end && guard<400){ out.push(map[cur] ? map[cur] : makeVirtual(cur)); cur=addDaysStr(cur,1); guard++; }
+  sorted.forEach(function(e){ var found=false; out.forEach(function(o){ if(o.date===e.date) found=true; }); if(!found) out.push(e); });
+  out.sort(function(a,b){ return a.date<b.date?-1:1; });
+  return out;
+}
 
 function has(text, words){
   var found=[];
@@ -256,8 +286,8 @@ function forecast(){
   var area=document.getElementById("forecastArea");
   var sumEl=document.getElementById("weeklySummary");
   if(entries.length===0){ area.innerHTML='<p class="empty">まだ記録がありません。上の欄に1日分書いて保存すると、ここに予報が出ます。記録が増えるほど、曜日の癖や流れが読めるようになって予報が育ちます。</p>'; sumEl.innerHTML=""; return; }
-  var sorted=entries.slice().sort(function(a,b){ return a.date<b.date?-1:1; });
-  var scored=sorted.map(function(e){ return {date:e.date, score:e.a.overall, a:e.a}; });
+  var sorted=filledEntries();
+  var scored=sorted.map(function(e){ return {date:e.date, score:e.a.overall, a:e.a, virtual:!!e.virtual}; });
   var last7=scored.slice(-7); var last3=scored.slice(-3);
   var avg=function(arr){ return arr.reduce(function(s,x){return s+x.score;},0)/arr.length; };
   var avg7=avg(last7), avg3=avg(last3), lastScore=scored[scored.length-1].score;
@@ -315,12 +345,18 @@ function forecast(){
   if(entries.length<3){
     html='<div class="notice">これは仮の予報です。記録が'+entries.length+'日分しかないため、流れも曜日の癖もまだ読めていません。3日分、できれば7日分たまると予報らしくなります。</div>'+html;
   }
+  var vCount=sorted.filter(function(e){ return e.virtual; }).length;
+  if(vCount>0){
+    html='<div class="notice">記録のない日が '+vCount+'日あり、丸一日寝ていたとして予報に入れました。あとから記録を書いた日は、本物の記録で置き換わります。</div>'+html;
+  }
   area.innerHTML=html;
   var best=preds[0], worst=preds[0];
   preds.forEach(function(p){ if(p.score>best.score) best=p; if(p.score<worst.score) worst=p; });
   var trendWord = slope>=2 ? "全体には上向きの流れです。" : slope<=-2 ? "全体には下向きの流れなので、予定を詰めない方がよい週です。" : "全体には大きな波はなく、横ばいの週になりそうです。";
+  var sleepDays7 = last7.filter(function(x){ return x.virtual; }).length;
+  var sleepWord = sleepDays7>0 ? "\n直近1週間には、丸一日寝ていたとして扱った日が "+sleepDays7+"日あります。" : "";
   var weakWord = dimAvg[weakest] < 0 ? "直近で一番重いのは「"+dimName(weakest)+"」です。来週はまず、そこを軽くすることが予報を上げる一番の近道です。" : "直近で目立って重い分野はありません。今の流れを保てば十分です。";
-  sumEl.innerHTML='<div class="summary"><b>週のまとめ（AIの読み）</b>\n直近1週間の平均は '+Math.round(avg7)+'点、直近3日は '+Math.round(avg3)+'点でした。'+trendWord+'\n一番調子がよい見込みは '+fmtDate(best.date.getFullYear()+"-"+("0"+(best.getMonth()+1)).slice(-2)+"-"+("0"+best.getDate()).slice(-2))+'（'+best.score+'点）、一番気をつけたいのは '+fmtDate(worst.date.getFullYear()+"-"+("0"+(worst.getMonth()+1)).slice(-2)+"-"+("0"+worst.getDate()).slice(-2))+'（'+worst.score+'点）です。\n'+weakWord+'</div>';
+  sumEl.innerHTML='<div class="summary"><b>週のまとめ（AIの読み）</b>\n直近1週間の平均は '+Math.round(avg7)+'点、直近3日は '+Math.round(avg3)+'点でした。'+trendWord+'\n一番調子がよい見込みは '+fmtDate(best.date.getFullYear()+"-"+("0"+(best.date.getMonth()+1)).slice(-2)+"-"+("0"+best.date.getDate()).slice(-2))+'（'+best.score+'点）、一番気をつけたいのは '+fmtDate(worst.date.getFullYear()+"-"+("0"+(worst.date.getMonth()+1)).slice(-2)+"-"+("0"+worst.date.getDate()).slice(-2))+'（'+worst.score+'点）です。\n'+weakWord+sleepWord+'</div>';
   renderChart(scored);
 }
 
@@ -330,22 +366,27 @@ function renderChart(scored){
   if(arr.length<2){ area.innerHTML='<p class="empty">記録が2日分たまると、ここにグラフが出ます。</p>'; return; }
   var html='<div class="chart">';
   arr.forEach(function(x){
-    var cls = x.score>=60 ? "" : x.score>=45 ? "mid" : "low";
+    var cls = x.virtual ? "sleep" : x.score>=60 ? "" : x.score>=45 ? "mid" : "low";
     var d=new Date(x.date+"T00:00:00");
     html+='<div class="col"><div class="pole '+cls+'" style="height:'+Math.max(8,x.score)+'px"></div><div class="d">'+(d.getMonth()+1)+'/'+d.getDate()+'</div><div class="d">'+x.score+'</div></div>';
   });
-  html+='</div><p class="small">直近'+arr.length+'日分の総合点です。点は、その日の文章から読み取った睡眠・疲れ・気分・痛み・食欲・運動の合計です。</p>';
+  var hasVirtual=false; arr.forEach(function(x){ if(x.virtual) hasVirtual=true; });
+  html+='</div><p class="small">直近'+arr.length+'日分の総合点です。点は、その日の文章から読み取った睡眠・疲れ・気分・痛み・食欲・運動の合計です。'+(hasVirtual?' 青い棒は、記録がなく丸一日寝ていたとして扱った日（26点）です。':'')+'</p>';
   area.innerHTML=html;
 }
 
 function renderList(){
   var area=document.getElementById("listArea");
   if(entries.length===0){ area.innerHTML='<p class="empty">まだ記録がありません。</p>'; return; }
-  var sorted=entries.slice().sort(function(a,b){ return a.date>b.date?-1:1; });
+  var sorted=filledEntries().slice().sort(function(a,b){ return a.date>b.date?-1:1; });
   var html="";
   sorted.forEach(function(e){
     var w=weatherOf(e.a.overall);
-    html+='<div class="entry"><div class="date">'+fmtDate(e.date)+'　'+w.icon+' '+e.a.overall+'点</div><div class="text"></div><div class="meta">読み取り： '+e.a.reasons.join("／")+'</div><div style="margin-top:6px"><button data-del="'+e.date+'">この日を消す</button></div></div>';
+    if(e.virtual){
+      html+='<div class="entry"><div class="date">'+fmtDate(e.date)+'　💤 '+e.a.overall+'点 <span class="badge">記録なし＝丸一日寝ていた扱い</span></div><div class="text"></div><div class="meta">読み取り： '+e.a.reasons.join("／")+'</div><div style="margin-top:6px"><button data-write="'+e.date+'">この日の記録を書く</button></div></div>';
+    } else {
+      html+='<div class="entry"><div class="date">'+fmtDate(e.date)+'　'+w.icon+' '+e.a.overall+'点</div><div class="text"></div><div class="meta">読み取り： '+e.a.reasons.join("／")+'</div><div style="margin-top:6px"><button data-del="'+e.date+'">この日を消す</button></div></div>';
+    }
   });
   area.innerHTML=html;
   var texts=area.querySelectorAll(".entry .text");
@@ -355,6 +396,13 @@ function renderList(){
       if(!confirm("この日の記録を消しますか")) return;
       entries=entries.filter(function(e){ return e.date!==b.getAttribute("data-del"); });
       saveAll(); renderList(); forecast();
+    });
+  });
+  area.querySelectorAll("button[data-write]").forEach(function(b){
+    b.addEventListener("click",function(){
+      document.getElementById("dateInput").value=b.getAttribute("data-write");
+      var t=document.getElementById("textInput"); t.focus();
+      window.scrollTo({top:0, behavior:"smooth"});
     });
   });
 }
