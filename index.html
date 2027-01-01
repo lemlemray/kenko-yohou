@@ -73,6 +73,16 @@ summary{cursor:pointer;font-weight:700}
 .fontctl button{flex:1;padding:10px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:800;cursor:pointer}
 .empty{color:var(--muted);padding:10px 0}
 .kv{font-weight:800;color:var(--green)}
+.fc-sec{margin-top:9px}
+.fc-sec .tag{display:inline-block;background:var(--green);color:#fff;border-radius:999px;padding:1px 10px;font-size:.74rem;font-weight:800}
+.fc-sec.quant .tag{background:#35506e}
+.fc-sec p{margin:4px 0 0}
+.quantline{font-size:.9rem}
+.dimline{font-size:.82rem;color:var(--muted)}
+.summary.quantbox{background:#eef2f7}
+.qtable{width:100%;border-collapse:collapse;margin-top:8px;font-size:.88rem}
+.qtable th,.qtable td{border-top:1px solid #c9d4de;padding:4px 6px;text-align:right}
+.qtable th:first-child,.qtable td:first-child{text-align:left}
 </style>
 </head>
 <body>
@@ -87,7 +97,7 @@ summary{cursor:pointer;font-weight:700}
 
 <div class="card">
 <h2>まず、正直な仕組み</h2>
-<p class="small">このアプリのAIは、外部のサーバーへ文章を送りません。あなたのスマホの中で、睡眠・疲れ・痛み・気分・食欲・運動を表す言葉と、睡眠時間や歩いた時間などの数字を文章から読み取り、直近の流れ・曜日ごとの癖・下がり続けている日数から予報を作ります。医療の診断ではありません。予報が悪くても病気の予測ではなく、「このままの流れだとしんどくなりやすい」という目安です。強い症状があるときは、このアプリではなく受診を優先してください。記録のない日は、丸一日寝ていた日として扱い、予報とグラフに含めます（今日はまだ終わっていないので含めません）。丸一日寝ていた日は、活動なし・寝すぎでリズムが崩れるとして26点の低い日に読みます。あとからその日の記録を書けば、そちらが本物に置き換わります。</p>
+<p class="small">このアプリのAIは、外部のサーバーへ文章を送りません。あなたのスマホの中で、睡眠・疲れ・痛み・気分・食欲・運動を表す言葉と、睡眠時間や歩いた時間などの数字を文章から読み取り、直近の流れ・曜日ごとの癖・下がり続けている日数から予報を作ります。医療の診断ではありません。予報が悪くても病気の予測ではなく、「このままの流れだとしんどくなりやすい」という目安です。強い症状があるときは、このアプリではなく受診を優先してください。予報は、言葉で読む定性予報と、点数で読む定量予報の両方で出します。記録のない日は、丸一日寝ていた日として扱い、予報とグラフに含めます（今日はまだ終わっていないので含めません）。丸一日寝ていた日は、活動なし・寝すぎでリズムが崩れるとして26点の低い日に読みます。あとからその日の記録を書けば、そちらが本物に置き換わります。</p>
 <div class="fontctl" style="margin-top:10px">
 <button id="fontMinus" type="button">A− 文字を小さく</button>
 <button id="fontPlus" type="button">A＋ 文字を大きく</button>
@@ -108,6 +118,7 @@ summary{cursor:pointer;font-weight:700}
 
 <div class="card">
 <h2>2. 週間予報（明日からの7日間）</h2>
+<p class="small">各日とも、言葉の予報（定性）と数字の予報（定量）の両方を出します。定性は「どんな日になりやすいか」、定量は総合点・予報の幅・信頼度と、分野別の10段階です。週のまとめも、定性と定量に分けて出します。</p>
 <div id="forecastArea"><p class="empty">まだ記録がありません。上の欄に1日分書いて保存すると、ここに予報が出ます。記録が増えるほど、曜日の癖や流れが読めるようになって予報が育ちます。</p></div>
 <div id="weeklySummary"></div>
 </div>
@@ -307,6 +318,20 @@ function forecast(){
   dims.forEach(function(k){ var arr=sorted.slice(-3); dimAvg[k]=arr.reduce(function(s,e){return s+e.a[k];},0)/arr.length; });
   var weakest=dims[0]; dims.forEach(function(k){ if(dimAvg[k]<dimAvg[weakest]) weakest=k; });
   var sleepDebt=0; sorted.slice(-3).forEach(function(e){ if(e.a.sleep<0) sleepDebt+=(-e.a.sleep); });
+  var sd=0; last7.forEach(function(x){ sd+=(x.score-avg7)*(x.score-avg7); }); sd = last7.length ? Math.sqrt(sd/last7.length) : 0;
+  var realCount=entries.length;
+  var vAll=sorted.filter(function(e){ return e.virtual; }).length;
+  var confBase=clamp(Math.round(25+Math.min(realCount,10)*6-Math.min(vAll,5)*3),20,88);
+  var dimAvg7={}; dims.forEach(function(k){ var arr=sorted.slice(-7); dimAvg7[k]=arr.reduce(function(sm,e){return sm+e.a[k];},0)/arr.length; });
+  var byDowDim={};
+  sorted.forEach(function(e){ var dw=new Date(e.date+"T00:00:00").getDay(); if(!byDowDim[dw]) byDowDim[dw]={}; dims.forEach(function(k){ if(!byDowDim[dw][k]) byDowDim[dw][k]=[]; byDowDim[dw][k].push(e.a[k]); }); });
+  function predDim(k, dow, dd){
+    var dowArr = byDowDim[dow] && byDowDim[dow][k] && byDowDim[dow][k].length ? byDowDim[dow][k] : null;
+    var dowV = dowArr ? dowArr.reduce(function(sm,x){return sm+x;},0)/dowArr.length : dimAvg7[k];
+    var lastV = sorted[sorted.length-1].a[k];
+    return clamp(dimAvg7[k]*0.5 + dowV*0.3 + lastV*0.2 + clamp(slope*dd*0.06,-1,1), -5, 5);
+  }
+  var shortDim={sleep:"睡眠",fatigue:"疲れ",mood:"気分",pain:"痛みの少なさ",appetite:"食欲",activity:"運動"};
   var adviceMap={
     sleep:"今夜は、予定を増やさず早めに布団へ入るのが一番効きそうです。",
     fatigue:"昼に15分ほど横になる、短い休みを先に入れてください。",
@@ -338,8 +363,33 @@ function forecast(){
     else if(avg3<=40) reason="直近3日の調子が重い流れを引き継いでいます。";
     else reason="直近1週間の平均を中心に、大きな崩れはないと読みました。";
     var advice = (pred<60) ? adviceMap[weakest] : (pred>=75 ? "調子がよい見込みの日です。大事な用事や創作を入れるなら、この日が向いています。" : "無理のない範囲で、いつもの流れを保つのが合いそうです。");
+    var band;
+    if(pred>=75) band="体も気分も軽く、動ける日になりそうです。";
+    else if(pred>=60) band="大きな崩れのない、まずまずの日になりそうです。";
+    else if(pred>=45) band="重さが残りやすい日です。頑張りで押すより、休みを挟みながら進める方が合う日です。";
+    else if(pred>=30) band="しんどさが出やすい日です。予定は軽くして、体を休めることを先に置きたい日です。";
+    else band="休養を最優先にしたい日です。無理に動かず、寝ることと温かい食事だけで十分な日です。";
+    var weakQualMap={
+      sleep:"とくに眠りの浅さが響きやすいので、夜更かしは避けたいところです。",
+      fatigue:"とくに疲れの抜けにくさが響きやすいので、昼の短い休みが効きそうです。",
+      mood:"とくに気分の重さが出やすいので、外の光と短い外出が助けになりそうです。",
+      pain:"とくに体の痛みやこりが出やすいので、温めてゆるめる時間を大切にしたい日です。",
+      appetite:"とくに食の細さが出やすいので、量より温かさと回数を大切にしたい日です。",
+      activity:"とくに体を動かせなさが響きやすいので、短い散歩だけでも流れが変わりそうです。"
+    };
+    var weakQual = dimAvg[weakest]<0 ? weakQualMap[weakest] : "目立って弱い分野はなく、全体の流れで読んでいます。";
+    var conf = clamp(confBase-(d-1)*3, 15, 90);
+    preds[preds.length-1].conf = conf;
+    var width = clamp(Math.round(sd*0.9 + Math.max(0,7-realCount)*1.5 + (d-1)*0.8), 6, 24);
+    var lo = clamp(pred-width,1,98), hi = clamp(pred+width,1,98);
+    var diff = pred-Math.round(avg7);
+    var diffTxt = diff>0 ? "+"+diff : diff<0 ? String(diff) : "±0";
+    var dimParts=[]; dims.forEach(function(k){ dimParts.push(shortDim[k]+" "+Math.round(predDim(k,dow,d)+5)+"/10"); });
     var ds=target.getFullYear()+"-"+("0"+(target.getMonth()+1)).slice(-2)+"-"+("0"+target.getDate()).slice(-2);
-    html+='<div class="day"><div class="icon">'+w.icon+'<span>'+pred+'点</span></div><div><h3>'+fmtDate(ds)+'　'+w.label+'</h3><p>'+reason+'</p><p class="advice">'+advice+'</p></div></div>';
+    html+='<div class="day"><div class="icon">'+w.icon+'<span>'+pred+'点</span></div><div><h3>'+fmtDate(ds)+'　'+w.label+'</h3>'
+      +'<div class="fc-sec"><span class="tag">定性予報（言葉）</span><p>'+band+reason+weakQual+'</p><p class="advice">'+advice+'</p></div>'
+      +'<div class="fc-sec quant"><span class="tag">定量予報（数字）</span><p class="quantline">総合 '+pred+'点（直近1週間の平均との差 '+diffTxt+'点）／予報の幅 '+lo+'〜'+hi+'点／信頼度 '+conf+'%</p><p class="dimline">分野別（10段階）：'+dimParts.join("・")+'</p></div>'
+      +'</div></div>';
   }
   html+='</div>';
   if(entries.length<3){
@@ -356,7 +406,19 @@ function forecast(){
   var sleepDays7 = last7.filter(function(x){ return x.virtual; }).length;
   var sleepWord = sleepDays7>0 ? "\n直近1週間には、丸一日寝ていたとして扱った日が "+sleepDays7+"日あります。" : "";
   var weakWord = dimAvg[weakest] < 0 ? "直近で一番重いのは「"+dimName(weakest)+"」です。来週はまず、そこを軽くすることが予報を上げる一番の近道です。" : "直近で目立って重い分野はありません。今の流れを保てば十分です。";
-  sumEl.innerHTML='<div class="summary"><b>週のまとめ（AIの読み）</b>\n直近1週間の平均は '+Math.round(avg7)+'点、直近3日は '+Math.round(avg3)+'点でした。'+trendWord+'\n一番調子がよい見込みは '+fmtDate(best.date.getFullYear()+"-"+("0"+(best.date.getMonth()+1)).slice(-2)+"-"+("0"+best.date.getDate()).slice(-2))+'（'+best.score+'点）、一番気をつけたいのは '+fmtDate(worst.date.getFullYear()+"-"+("0"+(worst.date.getMonth()+1)).slice(-2)+"-"+("0"+worst.date.getDate()).slice(-2))+'（'+worst.score+'点）です。\n'+weakWord+sleepWord+'</div>';
+  var predAvg = preds.reduce(function(sm,x){return sm+x.score;},0)/preds.length;
+  var avgConf = Math.round(preds.reduce(function(sm,x){return sm+(x.conf||confBase);},0)/preds.length);
+  var qRows="";
+  preds.forEach(function(pp){
+    var pds=pp.date.getFullYear()+"-"+("0"+(pp.date.getMonth()+1)).slice(-2)+"-"+("0"+pp.date.getDate()).slice(-2);
+    var pdiff = pp.score-Math.round(avg7);
+    var pdiffTxt = pdiff>0 ? "+"+pdiff : pdiff<0 ? String(pdiff) : "±0";
+    qRows+='<tr><td>'+fmtDate(pds)+'</td><td>'+pp.score+'点</td><td>'+pdiffTxt+'点</td><td>'+(pp.conf||confBase)+'%</td></tr>';
+  });
+  var slopeTxt = (slope>0?"+":"")+slope.toFixed(1);
+  var qualSleep = sleepDays7>0 ? "\n直近には、丸一日寝ていた日も含まれています。その分、週の前半は重く出る読みになっています。" : "";
+  sumEl.innerHTML='<div class="summary"><b>週の定性まとめ（言葉）</b>\n'+trendWord+'\n一番調子がよい見込みは '+fmtDate(best.date.getFullYear()+"-"+("0"+(best.date.getMonth()+1)).slice(-2)+"-"+("0"+best.date.getDate()).slice(-2))+'、一番気をつけたいのは '+fmtDate(worst.date.getFullYear()+"-"+("0"+(worst.date.getMonth()+1)).slice(-2)+"-"+("0"+worst.date.getDate()).slice(-2))+' です。\n'+weakWord+qualSleep+'</div>'
+    +'<div class="summary quantbox"><b>週の定量まとめ（数字）</b>\n予報の平均 '+Math.round(predAvg)+'点（最高 '+best.score+'点・最低 '+worst.score+'点）／直近の実績は1週間平均 '+Math.round(avg7)+'点・直近3日 '+Math.round(avg3)+'点／流れの傾きは1日あたり '+slopeTxt+'点／予報全体の信頼度 '+avgConf+'%\n記録は全部で '+realCount+'日分（うち丸一日寝ていたとして扱った日 '+vCount+'日）です。<table class="qtable"><tr><th>日</th><th>総合点</th><th>平均との差</th><th>信頼度</th></tr>'+qRows+'</table></div>';
   renderChart(scored);
 }
 
